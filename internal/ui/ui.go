@@ -7,9 +7,10 @@ import (
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
-func RenderUI(db *sql.DB, config Config) {
+func RenderUI(db *sql.DB, config Config, localizer *i18n.Localizer) {
 	if len(os.Getenv("DEBUG")) > 0 {
 		f, err := tea.LogToFile("debug.log", "debug")
 		if err != nil {
@@ -19,7 +20,7 @@ func RenderUI(db *sql.DB, config Config) {
 		defer f.Close()
 	}
 
-	p := tea.NewProgram(InitialModel(db, config), tea.WithAltScreen())
+	p := tea.NewProgram(InitialModel(db, config, localizer), tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		log.Fatalf("Something went wrong %s", err)
 	}

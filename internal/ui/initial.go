@@ -9,9 +9,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/dhth/omm/internal/types"
 	"github.com/dhth/omm/internal/utils"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
-func InitialModel(db *sql.DB, config Config) Model {
+func InitialModel(db *sql.DB, config Config, localizer *i18n.Localizer) Model {
 	taskItems := make([]list.Item, 0)
 	tlSelItemStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(config.TaskListColor))
 
@@ -65,7 +66,10 @@ func InitialModel(db *sql.DB, config Config) Model {
 			defaultListHeight,
 		)
 	}
-	archivedTaskList.Title = archivedTitle
+	archivedTaskList.Title = localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:      "list.archived",
+		DefaultMessage: &i18n.Message{ID: "list.archived", Other: "archived"},
+	})
 	archivedTaskList.SetShowStatusBar(true)
 	archivedTaskList.SetStatusBarItemName("task", "tasks")
 	archivedTaskList.SetFilteringEnabled(true)
@@ -82,13 +86,19 @@ func InitialModel(db *sql.DB, config Config) Model {
 	archivedTaskListTitleStyle := titleStyle.Background(lipgloss.Color(config.ArchivedTaskListColor))
 
 	taskInput := textinput.New()
-	taskInput.Placeholder = "prefix: task summary goes here"
+	taskInput.Placeholder = localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:      "form.placeholder_text",
+		DefaultMessage: &i18n.Message{ID: "form.placeholder_text", Other: "prefix: task summary goes here"},
+	})
 	taskInput.CharLimit = types.TaskSummaryMaxLen
 	taskInput.Width = taskSummaryWidth
 
 	contextBMList := list.New(nil, newSpaciousListDelegate(lipgloss.Color(contextBMColor), false, 1), taskSummaryWidth, defaultListHeight)
 
-	contextBMList.Title = "task bookmarks"
+	contextBMList.Title = localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:      "list.task_bookmarks",
+		DefaultMessage: &i18n.Message{ID: "list.task_bookmarks", Other: "task bookmarks"},
+	})
 	contextBMList.SetShowHelp(false)
 	contextBMList.SetStatusBarItemName("bookmark", "bookmarks")
 	contextBMList.SetFilteringEnabled(false)
@@ -103,7 +113,10 @@ func InitialModel(db *sql.DB, config Config) Model {
 
 	prefixSearchList := list.New(nil, newSpaciousListDelegate(lipgloss.Color(prefixSearchColor), false, 0), taskSummaryWidth, defaultListHeight)
 
-	prefixSearchList.Title = "filter by prefix"
+	prefixSearchList.Title = localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:      "action.filter_by_prefix",
+		DefaultMessage: &i18n.Message{ID: "action.filter_by_prefix", Other: "filter by prefix"},
+	})
 	prefixSearchList.SetShowHelp(false)
 	prefixSearchList.SetStatusBarItemName("prefix", "prefixes")
 	prefixSearchList.SetFilteringEnabled(false)
@@ -119,6 +132,7 @@ func InitialModel(db *sql.DB, config Config) Model {
 	m := Model{
 		db:                db,
 		cfg:               config,
+		localizer:         localizer,
 		taskList:          taskList,
 		archivedTaskList:  archivedTaskList,
 		taskBMList:        contextBMList,

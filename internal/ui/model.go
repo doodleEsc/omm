@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	pers "github.com/dhth/omm/internal/persistence"
 	"github.com/dhth/omm/internal/types"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const (
@@ -60,6 +61,7 @@ const (
 type Model struct {
 	db                    *sql.DB
 	cfg                   Config
+	localizer             *i18n.Localizer
 	taskList              list.Model
 	archivedTaskList      list.Model
 	taskBMList            list.Model

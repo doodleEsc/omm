@@ -7,3 +7,6 @@ debug.log
 tasks.txt
 .cmds
 dist
+.claude/
+*PRP*/
+.ctx-tool-tracking.json

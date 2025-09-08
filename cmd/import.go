@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 
@@ -10,7 +9,7 @@ import (
 	"github.com/dhth/omm/internal/types"
 )
 
-var errWillExceedCapacity = errors.New("import will exceed capacity")
+var errWillExceedCapacity = ErrWillExceedCapacity
 
 func importTask(db *sql.DB, taskSummary string) error {
 	numTasks, err := pers.FetchNumActiveTasksShown(db)

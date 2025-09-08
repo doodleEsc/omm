@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/dhth/omm/internal/utils"
 	"github.com/dustin/go-humanize"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const (
@@ -140,6 +141,45 @@ func (t Task) Description() string {
 		createdAtTs = humanize.Time(t.CreatedAt)
 	}
 	createdAt = createdAtStyle.Render(utils.RightPadTrim(fmt.Sprintf("created %s", createdAtTs), createdAtPadding, true))
+
+	if t.Context != nil {
+		hasContext = hasContextStyle.Render("(c)")
+	}
+
+	return fmt.Sprintf("%s%s%s", prefix, createdAt, hasContext)
+}
+
+// DescriptionLocalized returns a localized version of the task description
+func (t Task) DescriptionLocalized(localizer *i18n.Localizer) string {
+	var prefix string
+	var createdAt string
+	var hasContext string
+
+	summEls := strings.Split(t.Summary, PrefixDelimiter)
+	if len(summEls) > 1 {
+		prefix = GetDynamicStyle(summEls[0]).Render(utils.RightPadTrim(summEls[0], spaciousPrefixPadding, true))
+	} else {
+		prefix = strings.Repeat(" ", spaciousPrefixPadding)
+	}
+	now := time.Now()
+
+	var createdAtTs string
+	if now.Sub(t.CreatedAt).Seconds() < 60 {
+		createdAtTs = localizer.MustLocalize(&i18n.LocalizeConfig{
+			MessageID:      "time.just_now",
+			DefaultMessage: &i18n.Message{ID: "time.just_now", Other: "just now"},
+		})
+	} else {
+		createdAtTs = humanize.Time(t.CreatedAt)
+	}
+
+	createdAtMsg := localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:      "time.created_ago",
+		DefaultMessage: &i18n.Message{ID: "time.created_ago", Other: "created {{.Time}}"},
+		TemplateData:   map[string]interface{}{"Time": createdAtTs},
+	})
+
+	createdAt = createdAtStyle.Render(utils.RightPadTrim(createdAtMsg, createdAtPadding, true))
 
 	if t.Context != nil {
 		hasContext = hasContextStyle.Render("(c)")

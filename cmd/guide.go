@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dhth/omm/internal/i18n"
 	pers "github.com/dhth/omm/internal/persistence"
 	"github.com/dhth/omm/internal/types"
 )
@@ -22,37 +23,43 @@ var (
 
 	guideSummaryRegex = regexp.MustCompile(`[^a-z-]`)
 
-	guideEntries = []entry{
-		{summary: "guide: welcome to omm"},
-		{summary: "domain: tasks"},
-		{summary: "domain: task state"},
-		{summary: "domain: an archived task", archived: true},
-		{summary: "domain: task details"},
-		{summary: "visuals: list density"},
-		{summary: "visuals: toggling context pane"},
-		{summary: "actions: adding tasks"},
-		{summary: "actions: choosing a prefix"},
-		{summary: "cli: adding a task via the CLI"},
-		{summary: "cli: importing several tasks via the CLI"},
-		{summary: "actions: adding context"},
-		{summary: "actions: markdown in context"},
-		{summary: "actions: filtering tasks"},
-		{summary: "actions: duplicating tasks"},
-		{summary: "actions: quick filtering via a list"},
-		{summary: "actions: deleting a task"},
-		{summary: "domain: task bookmarks"},
-		{summary: "domain: task priorities"},
-		{summary: "actions: updating task details"},
-		{summary: "config: changing the defaults"},
-		{summary: "config: flags, env vars, and config file"},
-		{summary: "config: a sample TOML config"},
-		{summary: "guide: and that's it!"},
+	// guideEntries template with message IDs instead of hardcoded text
+	guideEntryTemplates = []entryTemplate{
+		{messageID: i18n.MsgGuideWelcome},
+		{messageID: i18n.MsgGuideDomainTasks},
+		{messageID: i18n.MsgGuideDomainTaskState},
+		{messageID: i18n.MsgGuideDomainArchivedTask, archived: true},
+		{messageID: i18n.MsgGuideDomainTaskDetails},
+		{messageID: i18n.MsgGuideVisualsListDensity},
+		{messageID: i18n.MsgGuideVisualsContextPane},
+		{messageID: i18n.MsgGuideActionsAddingTasks},
+		{messageID: i18n.MsgGuideActionsChoosePrefix},
+		{messageID: i18n.MsgGuideCLIAddTask},
+		{messageID: i18n.MsgGuideCLIImportTasks},
+		{messageID: i18n.MsgGuideActionsAddContext},
+		{messageID: i18n.MsgGuideActionsMarkdown},
+		{messageID: i18n.MsgGuideActionsFiltering},
+		{messageID: i18n.MsgGuideActionsDuplicating},
+		{messageID: i18n.MsgGuideActionsQuickFilter},
+		{messageID: i18n.MsgGuideActionsDeleting},
+		{messageID: i18n.MsgGuideDomainBookmarks},
+		{messageID: i18n.MsgGuideDomainPriorities},
+		{messageID: i18n.MsgGuideActionsUpdating},
+		{messageID: i18n.MsgGuideConfigChanging},
+		{messageID: i18n.MsgGuideConfigFlags},
+		{messageID: i18n.MsgGuideConfigSample},
+		{messageID: i18n.MsgGuideFinished},
 	}
 )
 
 type entry struct {
 	summary  string
 	archived bool
+}
+
+type entryTemplate struct {
+	messageID string
+	archived  bool
 }
 
 func getContext(summary string) (string, error) {
@@ -69,6 +76,15 @@ func getContext(summary string) (string, error) {
 }
 
 func insertGuideTasks(db *sql.DB) error {
+	// Generate localized guide entries
+	guideEntries := make([]entry, len(guideEntryTemplates))
+	for i, template := range guideEntryTemplates {
+		guideEntries[i] = entry{
+			summary:  getLocalizedGuideSummary(template.messageID),
+			archived: template.archived,
+		}
+	}
+
 	tasks := make([]types.Task, len(guideEntries))
 
 	now := time.Now()

@@ -1,0 +1,173 @@
+# English (en) locale messages for OMM
+
+[ui]
+press_for_help = "Press ? for help"
+press_to_delete_confirm = "press ctrl+x again to delete, any other key to cancel"
+initializing = "Initializing..."
+something_went_wrong = "Something went wrong"
+
+[tasklist]
+no_items_add_one = "No items. Press a/o to add one.\n"
+no_items_archive = "No items. You archive items by pressing ctrl+d.\n"
+task_will_be_added = "task will be added %s"
+at_the_top = "at the top"
+at_the_end = "at the end"
+at_position = "at position %d"
+
+[form]
+help = "press <esc> to go back, ⏎ to submit"
+placeholder_text = "prefix: task summary goes here"
+
+[error]
+task_list_at_capacity = "Task list is at capacity. Archive/delete tasks using ctrl+d/ctrl+x."
+cannot_move_filtered = "Can't move items when the task list is filtered"
+cannot_add_filtered = "Can't add items when the task list is filtered"
+cannot_delete_filtered = "Can't delete items when the task list is filtered"
+prefix_cannot_be_empty = "prefix cannot be empty"
+no_items_in_task_list = "No items in task list"
+no_prefixes_in_task_list = "No prefixes in task list"
+only_one_prefix_in_list = "Only 1 unique prefix in task list"
+cannot_archive_filtered = "Cannot archive items when the task list is filtered"
+cannot_unarchive_filtered = "Cannot unarchive items when the task list is filtered"
+already_at_top = "This item is already at the top of the list"
+already_at_end = "This item is already at the end of the list"
+no_editor_set = "No editor has been set via --editor, or $EDITOR or $VISUAL"
+no_bookmarks_for_task = "No bookmarks for this task"
+no_context_to_copy = "There's no context to copy"
+content_too_large = "The content you entered is too large, maybe shorten it"
+task_summary_empty = "task summary is empty"
+task_prefix_empty = "task prefix is empty"
+task_summary_body_empty = "task summary body is empty"
+task_summary_too_long = "task summary is too long"
+
+[action]
+change_prefix = "change prefix"
+choose_prefix = "choose prefix"
+filter_by_prefix = "filter by prefix"
+delete_confirm = "delete ?"
+yanked = "yanked!"
+nothing_yanked = "nothing yanked!"
+can_only_paste_unfiltered = "you can only paste in an unfiltered state"
+context_copied = "Context copied to clipboard!"
+
+[list]
+task_bookmarks = "task bookmarks"
+archived = "archived"
+
+[time]
+just_now = "just now"
+created_ago = "created {{.Time}}"
+seconds = "{{.Count}}s"
+minutes = "{{.Count}}m"
+hours = "{{.Count}}h"
+hours_minutes = "{{.Hours}}h {{.Minutes}}m"
+
+[config]
+density_compact = "compact"
+density_spacious = "spacious"
+
+[db]
+database_downgraded = "database downgraded"
+database_migration_failed = "database migration failed"
+could_not_fetch_version = "couldn't fetch version"
+
+[import]
+exceeds_capacity = "import will exceed capacity"
+will_exceed_capacity = "import will exceed capacity"
+
+[cmd]
+description = "omm (\"on my mind\") is a keyboard-driven task manager for the command line"
+long_description = """omm ("on my mind") is a keyboard-driven task manager for the command line.
+
+It is intended to help you visualize and arrange the tasks you need to finish,
+based on the priority you assign them. The higher a task is in omm's list, the
+higher priority it takes.
+
+Tip: Quickly add a task using 'omm "task summary goes here"'."""
+import_description = "Import tasks into omm from stdin"
+tasks_description = "Output tasks tracked by omm to stdout"
+guide_description = "Starts a guided walkthrough of omm's features"
+updates_description = "List updates recently added to omm"
+error_reporting = "This isn't supposed to happen; let {{.Author}} know about this error via \n{{.RepoURL}}."
+max_import_message = """A maximum of {{.Limit}} tasks that can be imported at a time.
+Archive/Delete tasks that are not active using ctrl+d/ctrl+x.
+
+"""
+task_capacity_message = """A maximum of {{.Limit}} tasks that can be active at a time.
+Archive/Delete tasks that are not active using ctrl+d/ctrl+x.
+
+"""
+
+[config_error]
+could_not_get_home_dir = "couldn't get home directory"
+config_must_be_toml = "config file must be a TOML file"
+config_does_not_exist = "config file does not exist"
+db_file_needs_db_ext = "db file needs to end with .db"
+import_limit_exceeded = "import limit exceeded"
+nothing_to_import = "nothing to import"
+list_density_incorrect = "list density is incorrect; valid values: compact/spacious"
+could_not_create_db = "could not create database"
+could_not_open_db = "could not open database"
+could_not_run_migrations = "could not run migrations"
+could_not_get_tasks = "could not get tasks"
+could_not_create_task = "could not create task"
+could_not_create_db_dir = "couldn't create directory for database"
+could_not_initialize_db = "couldn't initialize database"
+could_not_setup_guide = "couldn't set up guided walkthrough"
+
+[db_error]
+create_fatal = """Couldn't create omm's local database. This is a fatal error.
+{{.ReportIssue}}
+
+"""
+init_fatal = """Couldn't initialise omm's local database. This is a fatal error.
+{{.ReportIssue}}
+
+"""
+open_fatal = """Couldn't open omm's local database. This is a fatal error.
+%s
+
+"""
+version_fatal = """Couldn't get omm's latest database version. This is a fatal error.
+%s
+
+"""
+downgrade_fatal = """Looks like you downgraded omm. You should either delete omm's database file (you
+will lose your data), or upgrade omm to a version >= v0.%d.%d.
+%s
+
+"""
+migration_fatal = """Something went wrong migrating omm's database. This is not supposed to happen.
+%s
+
+"""
+cleanup_failure = """Failed to remove omm's database file as well (at %s). Remove it manually.
+Clean up error: %s
+
+"""
+
+[guide]
+welcome_to_omm = "guide: welcome to omm"
+domain_tasks = "domain: tasks"
+domain_task_state = "domain: task state"
+domain_archived_task = "domain: an archived task"
+domain_task_details = "domain: task details"
+visuals_list_density = "visuals: list density"
+visuals_context_pane = "visuals: toggling context pane"
+actions_adding_tasks = "actions: adding tasks"
+actions_choose_prefix = "actions: choosing a prefix"
+cli_add_task = "cli: adding a task via the CLI"
+cli_import_tasks = "cli: importing several tasks via the CLI"
+actions_add_context = "actions: adding context"
+actions_markdown = "actions: markdown in context"
+actions_filtering = "actions: filtering tasks"
+actions_duplicating = "actions: duplicating tasks"
+actions_quick_filter = "actions: quick filtering via a list"
+actions_deleting = "actions: deleting a task"
+domain_bookmarks = "domain: task bookmarks"
+domain_priorities = "domain: task priorities"
+actions_updating = "actions: updating task details"
+config_changing = "config: changing the defaults"
+config_flags = "config: flags, env vars, and config file"
+config_sample = "config: a sample TOML config"
+finished = "guide: and that's it!"

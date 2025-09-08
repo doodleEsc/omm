@@ -5,6 +5,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/dhth/omm/internal/utils"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 var TaskListDefaultTitle = "omm"
@@ -20,11 +21,17 @@ func (m Model) View() string {
 	var listEmpty bool
 
 	if m.showHelpIndicator && (m.activeView != helpView) {
-		statusBar += helpMsgStyle.Render("Press ? for help")
+		statusBar += helpMsgStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+			MessageID:      "ui.press_for_help",
+			DefaultMessage: &i18n.Message{ID: "ui.press_for_help", Other: "Press ? for help"},
+		}))
 	}
 
 	if m.showDeletePrompt {
-		statusBar += promptStyle.Render("press ctrl+x again to delete, any other key to cancel")
+		statusBar += promptStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+			MessageID:      "ui.press_to_delete_confirm",
+			DefaultMessage: &i18n.Message{ID: "ui.press_to_delete_confirm", Other: "press ctrl+x again to delete, any other key to cancel"},
+		}))
 	}
 
 	if m.errorMsg != "" && m.successMsg != "" {
@@ -47,7 +54,10 @@ func (m Model) View() string {
 			content = fmt.Sprintf(`
   %s
 
-  %s`, m.tlTitleStyle.Render(m.cfg.TaskListTitle), formStyle.Render("No items. Press a/o to add one.\n"))
+  %s`, m.tlTitleStyle.Render(m.cfg.TaskListTitle), formStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+				MessageID:      "tasklist.no_items_add_one",
+				DefaultMessage: &i18n.Message{ID: "tasklist.no_items_add_one", Other: "No items. Press a/o to add one.\n"},
+			})))
 			listEmpty = true
 		}
 
@@ -58,7 +68,13 @@ func (m Model) View() string {
 			content = fmt.Sprintf(`
   %s
 
-  %s`, m.atlTitleStyle.Render(archivedTitle), formStyle.Render("No items. You archive items by pressing ctrl+d.\n"))
+  %s`, m.atlTitleStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+				MessageID:      "list.archived",
+				DefaultMessage: &i18n.Message{ID: "list.archived", Other: "archived"},
+			})), formStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+				MessageID:      "tasklist.no_items_archive",
+				DefaultMessage: &i18n.Message{ID: "tasklist.no_items_archive", Other: "No items. You archive items by pressing ctrl+d.\n"},
+			})))
 			listEmpty = true
 		}
 
@@ -69,11 +85,21 @@ func (m Model) View() string {
 
 			var newTaskPosition string
 			if m.taskIndex == 0 {
-				newTaskPosition = "at the top"
+				newTaskPosition = m.localizer.MustLocalize(&i18n.LocalizeConfig{
+					MessageID:      "tasklist.at_the_top",
+					DefaultMessage: &i18n.Message{ID: "tasklist.at_the_top", Other: "at the top"},
+				})
 			} else if m.taskIndex == len(m.taskList.Items()) {
-				newTaskPosition = "at the end"
+				newTaskPosition = m.localizer.MustLocalize(&i18n.LocalizeConfig{
+					MessageID:      "tasklist.at_the_end",
+					DefaultMessage: &i18n.Message{ID: "tasklist.at_the_end", Other: "at the end"},
+				})
 			} else {
-				newTaskPosition = fmt.Sprintf("at position %d", m.taskIndex+1)
+				newTaskPosition = m.localizer.MustLocalize(&i18n.LocalizeConfig{
+					MessageID:      "tasklist.at_position",
+					DefaultMessage: &i18n.Message{ID: "tasklist.at_position", Other: "at position {{.Position}}"},
+					TemplateData:   map[string]interface{}{"Position": m.taskIndex + 1},
+				})
 			}
 			content = fmt.Sprintf(`
   %s
@@ -86,10 +112,17 @@ func (m Model) View() string {
 
   %s`,
 				header,
-				formHelpStyle.Render(fmt.Sprintf("task will be added %s", newTaskPosition)),
+				formHelpStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+					MessageID:      "tasklist.task_will_be_added",
+					DefaultMessage: &i18n.Message{ID: "tasklist.task_will_be_added", Other: "task will be added {{.Position}}"},
+					TemplateData:   map[string]interface{}{"Position": newTaskPosition},
+				})),
 				formHelpStyle.Render("omm picks up the prefix in a task summary like 'prefix: do something'\n  and highlights it for you in the task list"),
 				m.taskInput.View(),
-				formHelpStyle.Render("press <esc> to go back, ⏎ to submit"),
+				formHelpStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+					MessageID:      "form.help",
+					DefaultMessage: &i18n.Message{ID: "form.help", Other: "press <esc> to go back, ⏎ to submit"},
+				})),
 			)
 
 			for range m.terminalHeight - 12 {
@@ -108,7 +141,10 @@ func (m Model) View() string {
 				header,
 				formHelpStyle.Render("omm picks up the prefix in a task summary like 'prefix: do something'\n  and highlights it for you in the task list"),
 				m.taskInput.View(),
-				formHelpStyle.Render("press <esc> to go back, ⏎ to submit"),
+				formHelpStyle.Render(m.localizer.MustLocalize(&i18n.LocalizeConfig{
+					MessageID:      "form.help",
+					DefaultMessage: &i18n.Message{ID: "form.help", Other: "press <esc> to go back, ⏎ to submit"},
+				})),
 			)
 			for range m.terminalHeight - 10 {
 				content += "\n"
@@ -124,7 +160,10 @@ func (m Model) View() string {
 		}
 		header := fmt.Sprintf("%s%s", taskDetailsTitleStyle.Render("task details"), spVal)
 		if !m.taskDetailsVPReady {
-			content = headerStyle.Render(header) + "\n" + "Initializing..."
+			content = headerStyle.Render(header) + "\n" + m.localizer.MustLocalize(&i18n.LocalizeConfig{
+				MessageID:      "ui.initializing",
+				DefaultMessage: &i18n.Message{ID: "ui.initializing", Other: "Initializing..."},
+			})
 		} else {
 			content = headerStyle.Render(header) + "\n" + m.taskDetailsVP.View()
 		}
@@ -141,7 +180,10 @@ func (m Model) View() string {
 
 `, helpTitleStyle.Render("help"), helpMsgStyle.Render("(scroll with j/k/↓/↑)"))
 		if !m.helpVPReady {
-			content = "Initializing..."
+			content = m.localizer.MustLocalize(&i18n.LocalizeConfig{
+				MessageID:      "ui.initializing",
+				DefaultMessage: &i18n.Message{ID: "ui.initializing", Other: "Initializing..."},
+			})
 		} else {
 			content = header + m.helpVP.View()
 		}

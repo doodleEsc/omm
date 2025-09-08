@@ -1,0 +1,173 @@
+# 简体中文 (zh) 本地化消息
+
+[ui]
+press_for_help = "按 ? 获取帮助"
+press_to_delete_confirm = "再次按 ctrl+x 删除，按其他键取消"
+initializing = "初始化中..."
+something_went_wrong = "出现错误"
+
+[tasklist]
+no_items_add_one = "没有项目。按 a/o 添加一个。\n"
+no_items_archive = "没有项目。按 ctrl+d 归档项目。\n"
+task_will_be_added = "任务将被添加到%s"
+at_the_top = "顶部"
+at_the_end = "底部"
+at_position = "第 %d 位"
+
+[form]
+help = "按 <esc> 返回，⏎ 提交"
+placeholder_text = "前缀: 任务摘要在这里"
+
+[error]
+task_list_at_capacity = "任务列表已达到上限。使用 ctrl+d/ctrl+x 归档/删除任务。"
+cannot_move_filtered = "任务列表被筛选时无法移动项目"
+cannot_add_filtered = "任务列表被筛选时无法添加项目"
+cannot_delete_filtered = "任务列表被筛选时无法删除项目"
+prefix_cannot_be_empty = "前缀不能为空"
+no_items_in_task_list = "任务列表中没有项目"
+no_prefixes_in_task_list = "任务列表中没有前缀"
+only_one_prefix_in_list = "任务列表中只有 1 个唯一前缀"
+cannot_archive_filtered = "任务列表被筛选时无法归档项目"
+cannot_unarchive_filtered = "任务列表被筛选时无法取消归档项目"
+already_at_top = "此项目已在列表顶部"
+already_at_end = "此项目已在列表底部"
+no_editor_set = "未通过 --editor 或 $EDITOR 或 $VISUAL 设置编辑器"
+no_bookmarks_for_task = "此任务没有书签"
+no_context_to_copy = "没有上下文可复制"
+content_too_large = "您输入的内容过大，请缩短"
+task_summary_empty = "任务摘要为空"
+task_prefix_empty = "任务前缀为空"
+task_summary_body_empty = "任务摘要正文为空"
+task_summary_too_long = "任务摘要过长"
+
+[action]
+change_prefix = "更改前缀"
+choose_prefix = "选择前缀"
+filter_by_prefix = "按前缀筛选"
+delete_confirm = "删除？"
+yanked = "已复制！"
+nothing_yanked = "没有复制内容！"
+can_only_paste_unfiltered = "只能在未筛选状态下粘贴"
+context_copied = "上下文已复制到剪贴板！"
+
+[list]
+task_bookmarks = "任务书签"
+archived = "已归档"
+
+[time]
+just_now = "刚刚"
+created_ago = "创建于 {{.Time}}"
+seconds = "{{.Count}}秒"
+minutes = "{{.Count}}分钟"
+hours = "{{.Count}}小时"
+hours_minutes = "{{.Hours}}小时{{.Minutes}}分钟"
+
+[config]
+density_compact = "紧凑"
+density_spacious = "宽松"
+
+[db]
+database_downgraded = "数据库已降级"
+database_migration_failed = "数据库迁移失败"
+could_not_fetch_version = "无法获取版本"
+
+[import]
+exceeds_capacity = "导入将超过容量"
+will_exceed_capacity = "导入将超过容量"
+
+[cmd]
+description = "omm（\"on my mind\"）是一个键盘驱动的命令行任务管理器"
+long_description = """omm（"on my mind"）是一个键盘驱动的命令行任务管理器。
+
+它旨在帮助您可视化和整理需要完成的任务，
+根据您分配的优先级进行排序。任务在 omm 列表中的位置越高，
+优先级就越高。
+
+提示：使用 'omm "任务摘要在这里"' 快速添加任务。"""
+import_description = "从标准输入导入任务到 omm"
+tasks_description = "将 omm 跟踪的任务输出到标准输出"
+guide_description = "启动 omm 功能的指导教程"
+updates_description = "列出最近添加到 omm 的更新"
+error_reporting = "这不应该发生；请通过 \n{{.RepoURL}} 向 {{.Author}} 报告此错误。"
+max_import_message = """一次最多可以导入 {{.Limit}} 个任务。
+使用 ctrl+d/ctrl+x 归档/删除非活动任务。
+
+"""
+task_capacity_message = """最多可以激活 {{.Limit}} 个任务。
+使用 ctrl+d/ctrl+x 归档/删除非活动任务。
+
+"""
+
+[config_error]
+could_not_get_home_dir = "无法获取用户主目录"
+config_must_be_toml = "配置文件必须是 TOML 文件"
+config_does_not_exist = "配置文件不存在"
+db_file_needs_db_ext = "数据库文件需要以 .db 结尾"
+import_limit_exceeded = "超过导入限制"
+nothing_to_import = "没有可导入的内容"
+list_density_incorrect = "列表密度不正确；有效值：compact/spacious"
+could_not_create_db = "无法创建数据库"
+could_not_open_db = "无法打开数据库"
+could_not_run_migrations = "无法运行迁移"
+could_not_get_tasks = "无法获取任务"
+could_not_create_task = "无法创建任务"
+could_not_create_db_dir = "无法为数据库创建目录"
+could_not_initialize_db = "无法初始化数据库"
+could_not_setup_guide = "无法设置指导教程"
+
+[db_error]
+create_fatal = """无法创建 omm 的本地数据库。这是一个致命错误。
+{{.ReportIssue}}
+
+"""
+init_fatal = """无法初始化 omm 的本地数据库。这是一个致命错误。
+{{.ReportIssue}}
+
+"""
+open_fatal = """无法打开 omm 的本地数据库。这是一个致命错误。
+%s
+
+"""
+version_fatal = """无法获取 omm 的最新数据库版本。这是一个致命错误。
+%s
+
+"""
+downgrade_fatal = """看起来您降级了 omm。您应该删除 omm 的数据库文件（您将丢失数据），
+或将 omm 升级到版本 >= v0.%d.%d。
+%s
+
+"""
+migration_fatal = """迁移 omm 数据库时出现问题。这不应该发生。
+%s
+
+"""
+cleanup_failure = """同时无法删除 omm 的数据库文件（位于 %s）。请手动删除。
+清理错误：%s
+
+"""
+
+[guide]
+welcome_to_omm = "指南：欢迎使用 omm"
+domain_tasks = "概念：任务"
+domain_task_state = "概念：任务状态"
+domain_archived_task = "概念：已归档的任务"
+domain_task_details = "概念：任务详情"
+visuals_list_density = "界面：列表密度"
+visuals_context_pane = "界面：切换上下文面板"
+actions_adding_tasks = "操作：添加任务"
+actions_choose_prefix = "操作：选择前缀"
+cli_add_task = "命令行：通过 CLI 添加任务"
+cli_import_tasks = "命令行：通过 CLI 导入多个任务"
+actions_add_context = "操作：添加上下文"
+actions_markdown = "操作：上下文中的 Markdown"
+actions_filtering = "操作：过滤任务"
+actions_duplicating = "操作：复制任务"
+actions_quick_filter = "操作：通过列表快速过滤"
+actions_deleting = "操作：删除任务"
+domain_bookmarks = "概念：任务书签"
+domain_priorities = "概念：任务优先级"
+actions_updating = "操作：更新任务详情"
+config_changing = "配置：更改默认设置"
+config_flags = "配置：标志、环境变量和配置文件"
+config_sample = "配置：示例 TOML 配置"
+finished = "指南：就是这样了！"

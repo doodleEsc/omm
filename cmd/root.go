@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dhth/omm/internal/i18n"
 	pers "github.com/dhth/omm/internal/persistence"
 	"github.com/dhth/omm/internal/types"
 	"github.com/dhth/omm/internal/ui"
@@ -37,33 +38,28 @@ const (
 	importTasksLimit        = 1000
 )
 
+// Predefined localized errors - use the instances from i18n_helper.go
 var (
-	errCouldntGetHomeDir        = errors.New("couldn't get home directory")
-	errConfigFileExtIncorrect   = errors.New("config file must be a TOML file")
-	errConfigFileDoesntExist    = errors.New("config file does not exist")
-	errDBFileExtIncorrect       = errors.New("db file needs to end with .db")
-	errMaxImportLimitExceeded   = errors.New("import limit exceeded")
-	errNothingToImport          = errors.New("nothing to import")
-	errListDensityIncorrect     = errors.New("list density is incorrect; valid values: compact/spacious")
-	errCouldntCreateDBDirectory = errors.New("couldn't create directory for database")
-	errCouldntCreateDB          = errors.New("couldn't create database")
-	errCouldntInitializeDB      = errors.New("couldn't initialize database")
-	errCouldntOpenDB            = errors.New("couldn't open database")
-	errCouldntSetupGuide        = errors.New("couldn't set up guided walkthrough")
+	errCouldntGetHomeDir        = ErrCouldntGetHomeDir
+	errConfigFileExtIncorrect   = ErrConfigFileExtIncorrect
+	errConfigFileDoesntExist    = ErrConfigFileDoesntExist
+	errDBFileExtIncorrect       = ErrDBFileExtIncorrect
+	errMaxImportLimitExceeded   = ErrMaxImportLimitExceeded
+	errNothingToImport          = ErrNothingToImport
+	errListDensityIncorrect     = ErrListDensityIncorrect
+	errCouldntCreateDBDirectory = ErrCouldntCreateDBDirectory
+	errCouldntCreateDB          = ErrCouldntCreateDB
+	errCouldntInitializeDB      = ErrCouldntInitializeDB
+	errCouldntOpenDB            = ErrCouldntOpenDB
+	errCouldntSetupGuide        = ErrCouldntSetupGuide
+)
 
+var (
 	//go:embed assets/CHANGELOG.md
 	updateContents string
 
-	reportIssueMsg  = fmt.Sprintf("This isn't supposed to happen; let %s know about this error via \n%s.", author, repoIssuesURL)
-	maxImportNumMsg = fmt.Sprintf(`A maximum of %d tasks that can be imported at a time.
-Archive/Delete tasks that are not active using ctrl+d/ctrl+x.
-
-`, importTasksLimit)
-
-	taskCapacityMsg = fmt.Sprintf(`A maximum of %d tasks that can be active at a time.
-Archive/Delete tasks that are not active using ctrl+d/ctrl+x.
-
-`, pers.TaskNumLimit)
+	// These will be replaced with function calls for i18n
+	// Keep pers import for TaskNumLimit reference
 )
 
 func Execute(version string) error {
@@ -72,7 +68,7 @@ func Execute(version string) error {
 		fmt.Fprintf(os.Stderr, "Error: %s\n", err)
 		switch {
 		case errors.Is(err, errCouldntGetHomeDir):
-			fmt.Printf("\n%s\n", reportIssueMsg)
+			fmt.Printf("\n%s\n", getReportIssueMessage(author, repoIssuesURL))
 		}
 		return err
 	}
@@ -81,7 +77,7 @@ func Execute(version string) error {
 	err = rootCmd.Execute()
 	switch {
 	case errors.Is(err, errCouldntSetupGuide):
-		fmt.Printf("\n%s\n", reportIssueMsg)
+		fmt.Printf("\n%s\n", getReportIssueMessage(author, repoIssuesURL))
 	}
 	return err
 }
@@ -143,6 +139,7 @@ func NewRootCommand() (*cobra.Command, error) {
 		showContextFlagInp    bool
 		confirmBeforeDeletion bool
 		circularNav           bool
+		languageFlag          string
 	)
 
 	rootCmd := &cobra.Command{
@@ -163,12 +160,22 @@ Tip: Quickly add a task using 'omm "task summary goes here"'.
 				return nil
 			}
 
+			// Initialize i18n system early for all commands
+			var err error
+			err = i18n.Init()
+			if err != nil {
+				return fmt.Errorf("failed to initialize i18n: %w", err)
+			}
+
+			// Initialize global localizer for all commands
+			initializeLocalizer(languageFlag)
+
 			configPathFull = expandTilde(configPath)
 
 			if filepath.Ext(configPathFull) != ".toml" {
 				return errConfigFileExtIncorrect
 			}
-			_, err := os.Stat(configPathFull)
+			_, err = os.Stat(configPathFull)
 
 			fl := cmd.Flags()
 			if fl != nil {
@@ -199,15 +206,13 @@ Tip: Quickly add a task using 'omm "task summary goes here"'.
 			db, err = setupDB(dbPathFull)
 			switch {
 			case errors.Is(err, errCouldntCreateDB):
-				fmt.Fprintf(os.Stderr, `Couldn't create omm's local database. This is a fatal error.
-%s
-
-`, reportIssueMsg)
+				fmt.Fprint(os.Stderr, getDBErrorMessage(i18n.MsgDBCreateError, map[string]interface{}{
+					"ReportIssue": getReportIssueMessage(author, repoIssuesURL),
+				}))
 			case errors.Is(err, errCouldntInitializeDB):
-				fmt.Fprintf(os.Stderr, `Couldn't initialise omm's local database. This is a fatal error.
-%s
-
-`, reportIssueMsg)
+				fmt.Fprint(os.Stderr, getDBErrorMessage(i18n.MsgDBInitError, map[string]interface{}{
+					"ReportIssue": getReportIssueMessage(author, repoIssuesURL),
+				}))
 				// cleanup
 				cleanupErr := os.Remove(dbPathFull)
 				if cleanupErr != nil {
@@ -220,19 +225,19 @@ Clean up error: %s
 				fmt.Fprintf(os.Stderr, `Couldn't open omm's local database. This is a fatal error.
 %s
 
-`, reportIssueMsg)
+`, getReportIssueMessage(author, repoIssuesURL))
 			case errors.Is(err, pers.ErrCouldntFetchDBVersion):
 				fmt.Fprintf(os.Stderr, `Couldn't get omm's latest database version. This is a fatal error.
 %s
 
-`, reportIssueMsg)
+`, getReportIssueMessage(author, repoIssuesURL))
 			case errors.Is(err, pers.ErrDBDowngraded):
 				fmt.Fprintf(os.Stderr, `Looks like you downgraded omm. You should either delete omm's database file (you
 will lose data by doing that), or upgrade omm to the latest version.
 
 %s
 
-`, reportIssueMsg)
+`, getReportIssueMessage(author, repoIssuesURL))
 			case errors.Is(err, pers.ErrDBMigrationFailed):
 				fmt.Fprintf(os.Stderr, `Something went wrong migrating omm's database. This is not supposed to happen.
 You can try running omm by passing it a custom database file path (using
@@ -245,7 +250,7 @@ Sorry for breaking the upgrade step!
 
 ---
 
-`, reportIssueMsg)
+`, getReportIssueMessage(author, repoIssuesURL))
 			}
 
 			if err != nil {
@@ -263,7 +268,7 @@ Sorry for breaking the upgrade step!
 
 				err = importTask(db, args[0])
 				if errors.Is(err, errWillExceedCapacity) {
-					fmt.Fprint(os.Stderr, taskCapacityMsg)
+					fmt.Fprint(os.Stderr, getTaskCapacityMessage(pers.TaskNumLimit))
 				}
 
 				if err != nil {
@@ -293,6 +298,12 @@ Sorry for breaking the upgrade step!
 				taskListTitle = taskListTitle[:taskListTitleMaxLen]
 			}
 
+			// Create localizer based on language setting
+			localizer := i18n.NewLocalizer(languageFlag)
+
+			// Update command descriptions dynamically based on language setting
+			updateCommandDescriptions(cmd, languageFlag)
+
 			config := ui.Config{
 				DBPath:                dbPathFull,
 				ListDensity:           ld,
@@ -303,9 +314,10 @@ Sorry for breaking the upgrade step!
 				ShowContext:           showContextFlagInp,
 				ConfirmBeforeDeletion: confirmBeforeDeletion,
 				CircularNav:           circularNav,
+				Language:              languageFlag,
 			}
 
-			ui.RenderUI(db, config)
+			ui.RenderUI(db, config, localizer)
 
 			return nil
 		},
@@ -333,7 +345,7 @@ Sorry for breaking the upgrade step!
 				}
 				taskCounter++
 				if taskCounter > importTasksLimit {
-					fmt.Fprint(os.Stderr, maxImportNumMsg)
+					fmt.Fprint(os.Stderr, getMaxImportMessage(importTasksLimit))
 					return fmt.Errorf("%w", errMaxImportLimitExceeded)
 				}
 			}
@@ -344,7 +356,7 @@ Sorry for breaking the upgrade step!
 
 			err := importTasks(db, tasks)
 			if errors.Is(err, errWillExceedCapacity) {
-				fmt.Fprint(os.Stderr, taskCapacityMsg)
+				fmt.Fprint(os.Stderr, getTaskCapacityMessage(pers.TaskNumLimit))
 			}
 			if err != nil {
 				return err
@@ -379,6 +391,10 @@ Sorry for breaking the upgrade step!
 			} else {
 				editorCmd = getUserConfiguredEditor(editorFlagInp)
 			}
+
+			// Create localizer with user's language preference for guide
+			localizer := i18n.NewLocalizer(languageFlag)
+
 			config := ui.Config{
 				DBPath:                dbPathFull,
 				ListDensity:           ui.Compact,
@@ -389,9 +405,10 @@ Sorry for breaking the upgrade step!
 				ShowContext:           true,
 				Guide:                 true,
 				ConfirmBeforeDeletion: true,
+				Language:              "en",
 			}
 
-			ui.RenderUI(db, config)
+			ui.RenderUI(db, config, localizer)
 
 			return nil
 		},
@@ -447,6 +464,7 @@ Sorry for breaking the upgrade step!
 	rootCmd.Flags().BoolVar(&showContextFlagInp, "show-context", false, "whether to start omm with a visible task context pane or not; this can later be toggled on/off in the TUI")
 	rootCmd.Flags().BoolVar(&confirmBeforeDeletion, "confirm-before-deletion", true, "whether to ask for confirmation before deleting a task")
 	rootCmd.Flags().BoolVar(&circularNav, "circular-nav", false, "whether to enable circular navigation for lists (cycle back to the first entry from the last, and vice versa)")
+	rootCmd.Flags().StringVar(&languageFlag, "language", "en", "language for the UI (en, zh)")
 
 	tasksCmd.Flags().Uint8VarP(&printTasksNum, "num", "n", printTasksDefault, "number of tasks to print")
 	tasksCmd.Flags().StringVarP(&configPath, "config-path", "c", defaultConfigPath, fmt.Sprintf("location of omm's TOML config file%s", configPathAdditionalCxt))

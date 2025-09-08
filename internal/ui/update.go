@@ -1,7 +1,7 @@
 package ui
 
 import (
-	_ "embed"
+	"embed"
 	"fmt"
 	"os"
 	"slices"
@@ -18,17 +18,12 @@ import (
 )
 
 const (
-	noSpaceAvailableMsg         = "Task list is at capacity. Archive/delete tasks using ctrl+d/ctrl+x."
-	noContextMsg                = "  ∅"
-	viewPortMoveLineCount       = 3
-	cannotMoveWhenFilteredMsg   = "Can't move items when the task list is filtered"
-	cannotAddWhenFilteredMsg    = "Can't add items when the task list is filtered"
-	cannotDeleteWhenFilteredMsg = "Can't delete items when the task list is filtered"
-	somethingWentWrongMsg       = "Something went wrong"
+	noContextMsg          = "  ∅"
+	viewPortMoveLineCount = 3
 )
 
-//go:embed assets/help.md
-var helpStr string
+//go:embed assets/help/*.md
+var helpFS embed.FS
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
@@ -72,7 +67,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				summEls := strings.Split(taskSummary, types.PrefixDelimiter)
 				if len(summEls) > 1 {
 					if summEls[0] == "" {
-						m.errorMsg = "prefix cannot be empty"
+						m.errorMsg = m.localizeMsg("error.prefix_cannot_be_empty", "prefix cannot be empty")
 						break
 					}
 				}
@@ -95,7 +90,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			case "ctrl+p":
 				if len(m.taskList.Items()) == 0 {
-					m.errorMsg = "No items in task list"
+					m.errorMsg = m.localizeMsg("error.no_items_in_task_list", "No items in task list")
 					break
 				}
 
@@ -129,7 +124,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				if len(prefixes) == 0 {
-					m.errorMsg = "No prefixes in task list"
+					m.errorMsg = m.localizeMsg("error.no_prefixes_in_task_list", "No prefixes in task list")
 					break
 				}
 
@@ -150,9 +145,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.activeView = prefixSelectionView
 				switch prefixPresent {
 				case true:
-					m.prefixSearchList.Title = "change prefix"
+					m.prefixSearchList.Title = m.localizeMsg("action.change_prefix", "change prefix")
 				case false:
-					m.prefixSearchList.Title = "choose prefix"
+					m.prefixSearchList.Title = m.localizeMsg("action.choose_prefix", "choose prefix")
 				}
 				m.prefixSearchUse = prefixChoose
 
@@ -223,12 +218,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.taskDetailsMdRenderer = taskDetailsMdRenderer
 		}
 
-		helpToRender := helpStr
+		helpContent, err := getLocalizedHelpContent(m.localizer)
+		if err != nil {
+			helpContent = "Help content could not be loaded"
+		}
+
+		helpToRender := helpContent
 		switch m.contextMdRenderer {
 		case nil:
 			break
 		default:
-			helpStrGl, err := m.contextMdRenderer.Render(helpStr)
+			helpStrGl, err := m.contextMdRenderer.Render(helpContent)
 			if err != nil {
 				break
 			}
@@ -345,12 +345,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if !m.isSpaceAvailable() {
-				m.errorMsg = noSpaceAvailableMsg
+				m.errorMsg = m.getErrorMsg("no_space")
 				break
 			}
 
 			if m.taskList.IsFiltered() {
-				m.errorMsg = cannotAddWhenFilteredMsg
+				m.errorMsg = m.getErrorMsg("cannot_add_filtered")
 				break
 			}
 
@@ -367,12 +367,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if !m.isSpaceAvailable() {
-				m.errorMsg = noSpaceAvailableMsg
+				m.errorMsg = m.getErrorMsg("no_space")
 				break
 			}
 
 			if m.taskList.IsFiltered() {
-				m.errorMsg = cannotAddWhenFilteredMsg
+				m.errorMsg = m.getErrorMsg("cannot_add_filtered")
 				break
 			}
 
@@ -389,12 +389,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if !m.isSpaceAvailable() {
-				m.errorMsg = noSpaceAvailableMsg
+				m.errorMsg = m.getErrorMsg("no_space")
 				break
 			}
 
 			if m.taskList.IsFiltered() {
-				m.errorMsg = cannotAddWhenFilteredMsg
+				m.errorMsg = m.getErrorMsg("cannot_add_filtered")
 				break
 			}
 
@@ -415,12 +415,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if !m.isSpaceAvailable() {
-				m.errorMsg = noSpaceAvailableMsg
+				m.errorMsg = m.getErrorMsg("no_space")
 				break
 			}
 
 			if m.taskList.IsFiltered() {
-				m.errorMsg = cannotAddWhenFilteredMsg
+				m.errorMsg = m.getErrorMsg("cannot_add_filtered")
 				break
 			}
 
@@ -535,7 +535,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if m.taskList.IsFiltered() {
-				m.errorMsg = cannotMoveWhenFilteredMsg
+				m.errorMsg = m.getErrorMsg("cannot_move_filtered")
 				break
 			}
 
@@ -563,7 +563,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if m.taskList.IsFiltered() {
-				m.errorMsg = cannotMoveWhenFilteredMsg
+				m.errorMsg = m.getErrorMsg("cannot_move_filtered")
 				break
 			}
 
@@ -594,7 +594,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			index := m.taskList.Index()
 			t, ok := listItem.(types.Task)
 			if !ok {
-				m.errorMsg = somethingWentWrongMsg
+				m.errorMsg = m.getErrorMsg("something_wrong")
 				break
 			}
 
@@ -639,7 +639,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				if m.taskList.IsFiltered() {
-					m.errorMsg = "Cannot archive items when the task list is filtered"
+					m.errorMsg = m.localizeMsg("error.cannot_archive_filtered", "Cannot archive items when the task list is filtered")
 					break
 				}
 
@@ -660,7 +660,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				if m.archivedTaskList.IsFiltered() {
-					m.errorMsg = "Cannot unarchive items when the task list is filtered"
+					m.errorMsg = m.localizeMsg("error.cannot_unarchive_filtered", "Cannot unarchive items when the task list is filtered")
 					break
 				}
 
@@ -668,7 +668,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				index := m.archivedTaskList.Index()
 				t, ok := listItem.(types.Task)
 				if !ok {
-					m.errorMsg = somethingWentWrongMsg
+					m.errorMsg = m.getErrorMsg("something_wrong")
 					break
 				}
 
@@ -690,7 +690,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				if m.taskList.IsFiltered() {
-					m.errorMsg = cannotDeleteWhenFilteredMsg
+					m.errorMsg = m.getErrorMsg("cannot_delete_filtered")
 					quit = true
 					break
 				}
@@ -701,7 +701,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 				if m.archivedTaskList.IsFiltered() {
-					m.errorMsg = cannotDeleteWhenFilteredMsg
+					m.errorMsg = m.getErrorMsg("cannot_delete_filtered")
 					quit = true
 					break
 				}
@@ -716,10 +716,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 				switch m.activeView {
 				case taskListView:
-					m.taskList.Title = "delete ?"
+					m.taskList.Title = m.localizeMsg("action.delete_confirm", "delete ?")
 					m.taskList.Styles.Title = m.taskList.Styles.Title.Background(lipgloss.Color(promptColor))
 				case archivedTaskListView:
-					m.archivedTaskList.Title = "delete ?"
+					m.archivedTaskList.Title = m.localizeMsg("action.delete_confirm", "delete ?")
 					m.archivedTaskList.Styles.Title = m.archivedTaskList.Styles.Title.Background(lipgloss.Color(promptColor))
 				}
 
@@ -731,7 +731,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				index := m.taskList.Index()
 				t, ok := m.taskList.SelectedItem().(types.Task)
 				if !ok {
-					m.errorMsg = somethingWentWrongMsg
+					m.errorMsg = m.getErrorMsg("something_wrong")
 					break
 				}
 				cmd = deleteTask(m.db, t.ID, index, true)
@@ -746,7 +746,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				index := m.archivedTaskList.Index()
 				task, ok := m.archivedTaskList.SelectedItem().(types.Task)
 				if !ok {
-					m.errorMsg = somethingWentWrongMsg
+					m.errorMsg = m.getErrorMsg("something_wrong")
 					break
 				}
 
@@ -775,7 +775,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if len(taskList.Items()) == 0 {
-				m.errorMsg = "No items in task list"
+				m.errorMsg = m.localizeMsg("error.no_items_in_task_list", "No items in task list")
 				break
 			}
 
@@ -794,7 +794,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if len(prefixes) == 0 {
-				m.errorMsg = "No prefixes in task list"
+				m.errorMsg = m.localizeMsg("error.no_prefixes_in_task_list", "No prefixes in task list")
 				break
 			}
 
@@ -813,7 +813,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.prefixSearchList.SetItems(pi)
 			m.lastActiveView = m.activeView
 			m.activeView = prefixSelectionView
-			m.prefixSearchList.Title = "filter by prefix"
+			m.prefixSearchList.Title = m.localizeMsg("action.filter_by_prefix", "filter by prefix")
 			m.prefixSearchUse = prefixFilter
 
 		case "enter":
@@ -829,13 +829,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if m.taskList.IsFiltered() {
 					selected, ok := m.taskList.SelectedItem().(types.Task)
 					if !ok {
-						m.errorMsg = somethingWentWrongMsg
+						m.errorMsg = m.getErrorMsg("something_wrong")
 						break
 					}
 
 					listIndex, ok := m.tlIndexMap[selected.ID]
 					if !ok {
-						m.errorMsg = somethingWentWrongMsg
+						m.errorMsg = m.getErrorMsg("something_wrong")
 						break
 					}
 
@@ -847,7 +847,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				index := m.taskList.Index()
 
 				if index == 0 {
-					m.errorMsg = "This item is already at the top of the list"
+					m.errorMsg = m.localizeMsg("error.already_at_top", "This item is already at the top of the list")
 					break
 				}
 
@@ -871,13 +871,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 				selected, ok := m.archivedTaskList.SelectedItem().(types.Task)
 				if !ok {
-					m.errorMsg = somethingWentWrongMsg
+					m.errorMsg = m.getErrorMsg("something_wrong")
 					break
 				}
 
 				listIndex, ok := m.atlIndexMap[selected.ID]
 				if !ok {
-					m.errorMsg = somethingWentWrongMsg
+					m.errorMsg = m.getErrorMsg("something_wrong")
 					break
 				}
 
@@ -950,7 +950,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if m.taskList.IsFiltered() {
-				m.errorMsg = cannotMoveWhenFilteredMsg
+				m.errorMsg = m.getErrorMsg("cannot_move_filtered")
 				break
 			}
 
@@ -959,7 +959,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			lastIndex := len(m.taskList.Items()) - 1
 
 			if index == lastIndex {
-				m.errorMsg = "This item is already at the end of the list"
+				m.errorMsg = m.localizeMsg("error.already_at_end", "This item is already at the end of the list")
 				break
 			}
 
@@ -990,21 +990,21 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case activeTasks:
 				t, ok = m.taskList.SelectedItem().(types.Task)
 				if !ok {
-					m.errorMsg = somethingWentWrongMsg
+					m.errorMsg = m.getErrorMsg("something_wrong")
 					break
 				}
 				index = m.taskList.Index()
 			case archivedTasks:
 				t, ok = m.archivedTaskList.SelectedItem().(types.Task)
 				if !ok {
-					m.errorMsg = somethingWentWrongMsg
+					m.errorMsg = m.getErrorMsg("something_wrong")
 					break
 				}
 				index = m.archivedTaskList.Index()
 			}
 
 			if len(m.cfg.TextEditorCmd) == 0 {
-				m.errorMsg = "No editor has been set via --editor, or $EDITOR or $VISUAL"
+				m.errorMsg = m.localizeMsg("error.no_editor_set", "No editor has been set via --editor, or $EDITOR or $VISUAL")
 				break
 			}
 
@@ -1173,7 +1173,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if len(uris) == 0 {
-				m.errorMsg = "No bookmarks for this task"
+				m.errorMsg = m.localizeMsg("error.no_bookmarks_for_task", "No bookmarks for this task")
 				break
 			}
 
@@ -1207,7 +1207,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if len(uris) == 0 {
-				m.errorMsg = "No bookmarks for this task"
+				m.errorMsg = m.localizeMsg("error.no_bookmarks_for_task", "No bookmarks for this task")
 				break
 			}
 
@@ -1252,7 +1252,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if t.Context == nil {
-				m.errorMsg = "There's no context to copy"
+				m.errorMsg = m.localizeMsg("error.no_context_to_copy", "There's no context to copy")
 				break
 			}
 
@@ -1286,7 +1286,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			yankedTaskDetails := t.GetDetails()
 			m.yankedTaskDetails = &yankedTaskDetails
-			m.successMsg = "yanked!"
+			m.successMsg = m.localizeMsg("action.yanked", "yanked!")
 
 		case "p":
 			if m.activeView != taskListView {
@@ -1294,12 +1294,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if m.yankedTaskDetails == nil {
-				m.errorMsg = "nothing yanked!"
+				m.errorMsg = m.localizeMsg("action.nothing_yanked", "nothing yanked!")
 				break
 			}
 
 			if m.taskList.FilterState() != list.Unfiltered {
-				m.errorMsg = "you can only paste in an unfiltered state"
+				m.errorMsg = m.localizeMsg("action.can_only_paste_unfiltered", "you can only paste in an unfiltered state")
 				break
 			}
 
@@ -1313,12 +1313,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if m.yankedTaskDetails == nil {
-				m.errorMsg = "nothing yanked!"
+				m.errorMsg = m.localizeMsg("action.nothing_yanked", "nothing yanked!")
 				break
 			}
 
 			if m.taskList.FilterState() != list.Unfiltered {
-				m.errorMsg = "you can only paste in an unfiltered state"
+				m.errorMsg = m.localizeMsg("action.can_only_paste_unfiltered", "you can only paste in an unfiltered state")
 				break
 			}
 
@@ -1498,7 +1498,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case textEditorClosed:
 		if msg.err != nil {
-			m.errorMsg = fmt.Sprintf("%s: %s", somethingWentWrongMsg, msg.err)
+			m.errorMsg = fmt.Sprintf("%s: %s", m.getErrorMsg("something_wrong"), msg.err)
 			_ = os.Remove(msg.fPath)
 			break
 		}
@@ -1514,7 +1514,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		if len(context) > pers.ContextMaxBytes {
-			m.errorMsg = "The content you entered is too large, maybe shorten it"
+			m.errorMsg = m.localizeMsg("error.content_too_large", "The content you entered is too large, maybe shorten it")
 			// TODO: allow reopening the text editor with the same content again
 			break
 		}
@@ -1537,7 +1537,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.errorMsg = fmt.Sprintf("Couldn't copy context to clipboard: %s", msg.err)
 		} else {
-			m.successMsg = "Context copied to clipboard!"
+			m.successMsg = m.localizeMsg("action.context_copied", "Context copied to clipboard!")
 		}
 	}
 

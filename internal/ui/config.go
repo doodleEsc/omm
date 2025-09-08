@@ -24,4 +24,5 @@ type Config struct {
 	ShowContext           bool
 	ConfirmBeforeDeletion bool
 	CircularNav           bool
+	Language              string
 }
